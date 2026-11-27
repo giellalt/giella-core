@@ -1,18 +1,9 @@
 # -*- mode: Makefile -*-
 
-# Makefile to make SLANG.hfst
+# Build a monolingual definition FST from dict-$(SLANG)/src:
+#   make -f make-defdict
+#   make -f make-defdict SLANG=sme TNUM=first
 
-# usage:
-# make -f make-defdict
-# ==> builds a definition dictionary fst using the values for SLANG, TLANG and TNUM declared in the script itself
-# 
-# to overwrite the defaults 
-# make -f make-defdict SLANG=sme TLANG=nob TNUM=all
-#
-#
-#
-
-XFST = xfst
 HFST-LEXC = hfst-lexc
 
 JV   = java
@@ -20,45 +11,31 @@ MF   = -Xmx2048m
 EF   = -it:main
 XSL  = net.sf.saxon.Transform
 
-SRC           = src
-SCRIPTS       = scripts
-L1_L2         = defextract_l-t-lexc.xsl
-
-# target lang= ISO code
 SLANG       = sme
-TLANG       = nob
-LP          = dict-$(SLANG)-$(TLANG)
-# translation number: values 'first' = use only the first d-element; 'all' = use all d-elements 
+# Use the first nonempty definition per entry, or all nonempty definitions.
 TNUM        = all
-GOAL        = $(SLANG)-$(TNUM)
-BEGIN       = @echo "*** Generating $@-file ***"
-END         = @echo "Done."
-CLEAN       = @echo "Cleaning files."
+DICT        = ../../dict-$(SLANG)
+SRC         = $(DICT)/src
+BIN         = $(DICT)/bin
+STYLESHEET  = scripts/defextract_l-t-lexc.xsl
+XML_PATTERN = *_$(SLANG).xml
+XML_FILES   = $(wildcard $(SRC)/$(XML_PATTERN))
+GOAL        = $(BIN)/$(SLANG)-$(TNUM)
 
-###############
+.PHONY: all clean
+.DELETE_ON_ERROR:
 
-# Todo: 
+all: $(GOAL).hfst
 
+$(GOAL).hfst: $(GOAL).lexc
+	$(HFST-LEXC) "$<" -o "$@"
 
-../../$(GOAL).hfst: ../../$(LP)/bin/$(GOAL).hfst 
-../../$(LP)/bin/$(GOAL).hfst: ../../$(LP)/bin/$(GOAL).lexc
-	@echo
-	@echo "*** Building $@ ***"
-	@echo
-	hfst-lexc  $< -o $@
+$(GOAL).lexc: $(STYLESHEET) $(SRC) $(XML_FILES) $(lastword $(MAKEFILE_LIST)) | $(BIN)
+	$(JV) $(MF) $(XSL) $(EF) -xsl:"$<" -o:"$@" \
+	    inDir="file:$(abspath $(SRC))" inFile="$(XML_PATTERN)" TNUM="$(TNUM)"
 
-
-
-../../$(LP)/bin/$(GOAL).lexc: ../../$(LP)/$(SRC) $(SCRIPTS)/$(L1_L2)
-	@echo 
-	$(BEGIN)
-	$(JV) $(MF) $(XSL) $(EF) $(SCRIPTS)/$(L1_L2) SLANG=$(SLANG) TLANG=$(TLANG) TNUM=$(TNUM)
-	@echo
-	$(END)
-	@echo
-
-###############
+$(BIN):
+	mkdir -p "$@"
 
 clean:
-	@rm -vf ../../$(LP)/bin/*.txt $(LP)/bin/*.lexc $(LP)/bin/*.hfst	 $(LP)/bin/*.fst	
-
+	rm -f "$(GOAL).lexc" "$(GOAL).hfst"

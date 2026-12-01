@@ -232,6 +232,11 @@ def cmd_download(repo: str, wanted: str | None, convert: bool) -> int:
 
     if not convert:
         return 0
+    manifest = json.loads(Path("analysed/manifest.json").read_text())
+    if manifest.get("analysed_format") != "runner-jsonl-1":
+        # analysed before the runner (before 2026-11-27): already .xml files
+        print("  (an older analysis, in the .xml format already: nothing to convert)", file=sys.stderr)
+        return 0
     if not CONVERT_SCRIPT.is_file():
         print(f"warning: {CONVERT_SCRIPT} is missing, so the .jsonl files were not "
               "converted to .xml", file=sys.stderr)

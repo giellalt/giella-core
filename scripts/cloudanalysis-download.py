@@ -6,9 +6,9 @@ the root of a corpus repo, and it downloads the analysis of that repo into
 analysed/:
 
     cd corpus-sme
-    corpus-analysed-download.py                    the newest analysis
-    corpus-analysed-download.py --list             all analyses that can be downloaded
-    corpus-analysed-download.py --bundle 13ae84e6  an older one (an id from --list)
+    cloudanalysis-download.py                    the newest analysis
+    cloudanalysis-download.py --list             all analyses that can be downloaded
+    cloudanalysis-download.py --bundle 13ae84e6  an older one (an id from --list)
 
 The analysed files are .jsonl files, `analysed/…/x.html.jsonl` for
 `converted/…/x.html.xml`. After the download they are converted to the old
@@ -47,7 +47,7 @@ from pathlib import Path, PurePosixPath
 OPEN_URL = "https://giellacorpusanalysis.blob.core.windows.net/open"
 REPO_RE = re.compile(r"^corpus-[a-z]{3}(-x-closed)?$")
 CONVERT_SCRIPT = Path(__file__).resolve().parent / "corpus-analysed-jsonl-to-xml.py"
-USER_AGENT = "giella-core corpus-analysed-download.py"
+USER_AGENT = "giella-core cloudanalysis-download.py"
 
 
 class Error(Exception):
@@ -248,7 +248,7 @@ def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         description="Download the cloud analysis of the corpus repo you are standing in "
                     "(corpus-xxx) into analysed/, and convert it to .xml.",
-        epilog="Example: cd corpus-sme && corpus-analysed-download.py")
+        epilog="Example: cd corpus-sme && cloudanalysis-download.py")
     what = ap.add_mutually_exclusive_group()
     what.add_argument("--list", action="store_true", help="list the analyses that can be downloaded")
     what.add_argument("--bundle", metavar="ID",

@@ -1,19 +1,51 @@
-## Include this file in top-level srcdir to compile FSTs
-## Copyright: Sámediggi/Divvun/UiT
-## Licence: GPL v3+
+## Process this file with automake to produce Makefile.in
+
+## Copyright (C) 2011 Samediggi
+
+## This program is free software: you can redistribute it and/or modify
+## it under the terms of the GNU General Public License as published by
+## the Free Software Foundation, either version 3 of the License, or
+## (at your option) any later version.
+
+## This program is distributed in the hope that it will be useful,
+## but WITHOUT ANY WARRANTY; without even the implied warranty of
+## MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+## GNU General Public License for more details.
+
+## You should have received a copy of the GNU General Public License
+## along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+
 pkgconfigdir = $(prefix)/share/pkgconfig
 pkgconfig_DATA = giella-$(GTLANG).pc
+
+configure: banner
+
+.PHONY: banner test dev docs badgedata
+
+banner:
+	@echo
+	@echo "*** Compiling $(GLANG) - $(GLANGUAGE). ***"
+	@echo
 
 # On some systems it will try to run 'make test', and claim
 # 'nothing to be done for test'. By forwarding test to check we work around it.
 test: check
 
-# recurse all make devs just
+# recurse all make devs just (also may fail freely)
 dev:
 	-$(MAKE) dev -C tools/analysers
 	-$(MAKE) dev -C tools/tokenisers
 	-$(MAKE) dev -C tools/grammarcheckers
 	-$(MAKE) dev -C tools/tts
 
+# docs in docs dir: documentation pages from source doccomments (on demand,
+# whether or not configure was given --enable-docs)
+docs:
+	$(MAKE) docs -C docs
+
+# badge endpoint JSON (needs network, jq, and `make check` reports)
+badgedata:
+	$(MAKE) badgedata -C docs
 
 # vim: set ft=automake:

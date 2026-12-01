@@ -84,11 +84,11 @@ initial_letter_all_deps=$(shell \
 # Set file name to the empty string or initial_letters.all depending on variable:
 initial_letter_all_build=$(shell \
 	if   [[ $(INITIAL_EDITS) == 'regex' ]] ; then \
-		echo "$(AM_V_CP)cp -f $< $@"; \
+		echo '$(AM_V_CP)cp -f $< $@'; \
 	elif [[ $(INITIAL_EDITS) == 'txt'   ]] ; then \
-		echo "$(AM_V_CP)cp -f $< $@"; \
+		echo '$(AM_V_CP)cp -f $< $@'; \
 	elif [[ $(INITIAL_EDITS) == 'both'  ]] ; then \
-		echo "$(AM_V_UNION)$(HFST_DISJUNCT) $^ -o $@"; \
+		echo '$(AM_V_UNION)$(HFST_DISJUNCT) $^ -o $@'; \
 	else \
 		echo ""; \
 	fi)
@@ -105,9 +105,9 @@ strings_deps=$(shell \
 # Set build command for strings.all depending on variable value:
 strings_fst_include=$(shell \
 	if [[ $(STRING_EDITS) != 'no' ]] ; then \
-		echo "$(AM_V_UNION)$(HFST_DISJUNCT) $^"; \
+		echo '$(AM_V_UNION)$(HFST_DISJUNCT) $^'; \
 	else \
-		echo "$(AM_V_GEN)cat $^"; \
+		echo '$(AM_V_GEN)cat $^'; \
 	fi)
 
 # Set dependency file name(s) depending on variable value:
@@ -125,11 +125,11 @@ strings_all_deps=$(shell \
 # Set build command depending on variable:
 strings_all_build=$(shell \
 	if   [[ $(STRING_EDITS) == 'regex' ]] ; then \
-		echo "$(AM_V_CP)cp -f $< $@"; \
+		echo '$(AM_V_CP)cp -f $< $@'; \
 	elif [[ $(STRING_EDITS) == 'txt'   ]] ; then \
-		echo "$(AM_V_CP)cp -f $< $@"; \
+		echo '$(AM_V_CP)cp -f $< $@'; \
 	elif [[ $(STRING_EDITS) == 'both'  ]] ; then \
-		echo "$(AM_V_UNION)$(HFST_DISJUNCT) $^ -o $@"; \
+		echo '$(AM_V_UNION)$(HFST_DISJUNCT) $^ -o $@'; \
 	else \
 		echo ""; \
 	fi)
@@ -166,11 +166,11 @@ final_strings_all_deps=$(shell \
 # Set build command depending on variable:
 final_strings_all_build=$(shell \
 	if   [[ $(FINAL_STRING_EDITS) == 'regex' ]] ; then \
-		echo "$(AM_V_CP)cp -f $< $@"; \
+		echo '$(AM_V_CP)cp -f $< $@'; \
 	elif [[ $(FINAL_STRING_EDITS) == 'txt'   ]] ; then \
-		echo "$(AM_V_CP)cp -f $< $@"; \
+		echo '$(AM_V_CP)cp -f $< $@'; \
 	elif [[ $(FINAL_STRING_EDITS) == 'both'  ]] ; then \
-		echo "$(AM_V_UNION)$(HFST_DISJUNCT) $^ -o $@"; \
+		echo '$(AM_V_UNION)$(HFST_DISJUNCT) $^ -o $@'; \
 	else \
 		echo ""; \
 	fi)
@@ -245,10 +245,26 @@ CLEANFILES+=$(ALL_ZHFST_FILES) $(ALL_DESKTOP_ZHFST_FILES)
 ####### HFST build rules: #########
 
 ####### Easter egg version info: #######
+# What the easter egg is told beyond what its script finds itself: the corpus
+# weights when the speller has them, the toolchain, and the error model
+# settings (see make-hfstspeller-version-easter-egg.sh):
+EASTEREGG_CORPUS_DEPS = $(if $(filter yes,$(ENABLE_CORPUS_WEIGHTS)),\
+    .generated/$(CORPUSNAME).corpus.txt)
+EASTEREGG_ENV = $(if $(filter yes,$(ENABLE_CORPUS_WEIGHTS)),\
+    EGG_CORPUS_SRC=.generated/$(CORPUSNAME).corpussrc \
+    EGG_CORPUS_TEXT=.generated/$(CORPUSNAME).corpus.txt \
+    EGG_CORPUS_RAW=$(firstword $(wildcard weights/$(CORPUSNAME).raw.txt \
+        $(srcdir)/weights/$(CORPUSNAME).raw.txt)) \
+    EGG_WEIGHTS_CONFIG=$(srcdir)/weights/config.json) \
+    EGG_HFST_TOOL=$(HFST_STRINGS2FST) \
+    EGG_ERRMODEL='edit distance $(EDIT_DISTANCE), initial edits $(INITIAL_EDITS), strings $(STRING_EDITS), final strings $(FINAL_STRING_EDITS), words $(WORD_REPLACEMENTS)'
+
 # Easter egg content - depends also on the fst, to
 # make sure the easter egg is rebuilt every time the fst is rebuilt:
-.generated/easteregg.%.desktop.txt: $(GT_COMMON_SPELLER_ANALYSER) $(GENDIR)
-	$(AM_V_GEN)$(GTCORE)/scripts/make-hfstspeller-version-easter-egg.sh \
+.generated/easteregg.%.desktop.txt: $(GT_COMMON_SPELLER_ANALYSER) \
+		$(EASTEREGG_CORPUS_DEPS) $(GENDIR)
+	$(AM_V_GEN)$(EASTEREGG_ENV) \
+		$(GTCORE)/scripts/make-hfstspeller-version-easter-egg.sh \
 		$(GTLANG2) \
 		$(top_srcdir) \
 		$(SPELLERVERSION) \
@@ -256,9 +272,11 @@ CLEANFILES+=$(ALL_ZHFST_FILES) $(ALL_DESKTOP_ZHFST_FILES)
 		$* \
 		> $@
 
-# Easter egg suggestions:
+# Easter egg suggestions, weighted by line so they keep their order. The
+# lines are "key: value", and a colon separates the two sides of a pair in
+# hfst-strings2fst input, so theirs are escaped:
 .generated/easteregg.%.desktop.suggtxt: .generated/easteregg.%.desktop.txt
-	$(AM_V_GEN)sed -e 's/^/nuvviDspeller:/' < $< \
+	$(AM_V_GEN)sed -e 's/:/\\:/g' -e 's/^/nuvviDspeller:/' < $< \
 		| sed = \
 		| sed 'N;s/\n/	/' \
 		| perl -pe 's/(.)\t(.+)/\2\t\1/' \
@@ -279,7 +297,8 @@ CLEANFILES+=$(ALL_ZHFST_FILES) $(ALL_DESKTOP_ZHFST_FILES)
 # Easter egg string acceptor:
 # easteregg.%.desktop.temp.hfst: easteregg.%.desktop.txt
 .generated/easteregg.%.desktop.hfst: .generated/easteregg.%.desktop.txt
-	$(AM_V_GEN)$(HFST_STRINGS2FST) $(HFST_FLAGS) -j < $< \
+	$(AM_V_GEN)sed -e 's/:/\\:/g' < $< \
+		| $(HFST_STRINGS2FST) $(HFST_FLAGS) -j \
 		> $@
 
 # easteregg.%.desktop.hfst: easteregg.%.desktop.temp.hfst \
@@ -484,13 +503,15 @@ editdist.%.regex: editdist.%.txt $(initial_letter_deps) $(GENDIR)
 # we can test it without installing it (the '3' dir is a voikko requirement):
 $(GT_SPELLING_HFST): index.xml \
 					 $(GT_ERRMODELS) \
-					 $(GT_SPELLER_ACCEPTOR)
+					 $(GT_SPELLER_ACCEPTOR) \
+					 $(GT_SPELLER_CONFIG_DEP)
 	$(AM_V_at)rm -f $@
 	$(AM_V_at)$(MKDIR_P) build/$@
 	$(AM_V_at)rm -f build/$@/*
 	$(AM_V_at)cp index.xml build/$@/index.xml
 	$(AM_V_at)cp $(GT_SPELLER_ACCEPTOR) build/$@/
 	$(AM_V_at)cp $(GT_ERRMODELS) build/$@/$(GT_ERRMODELS)
+	$(AM_V_at)$(ZHFST_ADD_SPELLER_CONFIG)
 	$(AM_V_ZIP)cd build/$@/ && $(ZIP) $(ZIPFLAGS) ../../$@ *
 	$(AM_V_at)$(MKDIR_P) 3
 	$(AM_V_at)cp -f $@ 3/
@@ -502,16 +523,96 @@ $(ALL_DESKTOP_ZHFST_FILES): \
 %-desktop.zhfst: %.zhfst
 	$(AM_V_GEN)ln -f $< $@
 
+####### *.bhfst file (opt-in): #######
+# Compact divvunspell speller: the acceptor and the error model as DHFST.
+# The DHFST acceptor answers as fast as THFST at about a quarter of the size.
+# The error model is never determinised: its parts are only unioned and
+# concatenated, and DHFST stores the substitution, deletion and insertion
+# fans as default arcs. Requires Divvun HFST, and a divvunspell that reads
+# DHFST acceptors.
+HFST_BHFST=$(dir $(HFST_FST2FST))hfst-bhfst
+
+# Set STRING_REGEX_PASS=yes in Makefile.mod-desktop-hfst.am to compile the
+# strings regex file as one rewrite pass: the same relation as ?* . rule . ?*,
+# at a small fraction of the size. It needs every rule in the file to be an
+# optional (->) rule without real contexts; hfst-regexp2fst names any rule
+# that isn't. Otherwise the DHFST error model uses the strings compiled for
+# the zhfst.
+compact_strings=$(if $(filter yes,$(STRING_REGEX_PASS)),pass,desktop)
+
+# Strings regex file as one rewrite pass, repeated as in the zhfst model:
+.generated/strings.regex.%.pass.hfst: strings.%.regex $(GENDIR)
+	$(AM_V_RGX2FST)$(HFST_REGEXP2FST) -S --replace-pass $(HFST_FLAGS) -i $< \
+		--format=openfst-tropical \
+		| $(HFST_REPEAT) -f 1 -t $(STRING_REGEX_EDIT_DISTANCE) \
+		-o $@
+
+.generated/strings.all.%.pass.hfst: \
+		$(subst .regex.%.desktop.,.regex.%.pass.,$(strings_all_deps))
+	$(strings_all_build)
+
+.generated/editdist.all.%.pass.hfst: \
+		$(subst .all.%.desktop.,.all.%.pass.,$(strings_deps)) \
+		.generated/editdist.%.hfst
+	$(strings_fst_include) \
+		| $(HFST_REPEAT) -f 1 -t $(EDIT_DISTANCE) \
+		-o $@
+
+.generated/errmodel.compact.%.hfst: .generated/words.%.desktop.hfst \
+				 $(MAYBE_WORDS2EMOJIS) \
+				 $(initial_letter_deps) \
+				 .generated/editdist.all.%.$(compact_strings).hfst \
+				 $(final_strings_deps) \
+				 $(GENDIR)
+	$(AM_V_GEN)set -e; m=.generated/errmodel.compact.$*.work.hfst; \
+	cp .generated/editdist.all.$*.$(compact_strings).hfst $$m; \
+	$(if $(final_strings_deps), \
+	  $(HFST_REPEAT) -f 0 -t 1 .generated/final_strings.all.$*.desktop.hfst \
+	    | $(HFST_CONCATENATE) $$m - -o $$m.2; mv -f $$m.2 $$m;) \
+	$(if $(initial_letter_deps), \
+	  $(HFST_REPEAT) -f 0 -t 1 .generated/initial_letters.all.$*.desktop.hfst \
+	    | $(HFST_CONCATENATE) - $$m -o $$m.2; mv -f $$m.2 $$m;) \
+	$(HFST_DISJUNCT) .generated/words.$*.desktop.hfst $$m -o $$m.2; \
+	mv -f $$m.2 $$m; \
+	$(if $(filter .generated/words2emojis.hfst,$(MAYBE_WORDS2EMOJIS)), \
+	  $(HFST_DISJUNCT) $$m .generated/words2emojis.hfst -o $$m.2; \
+	  mv -f $$m.2 $$m;) \
+	$(HFST_PUSH_WEIGHTS) --push=initial -i $$m -o $@; \
+	rm -f $$m
+
+.generated/errmodel.%.dhfst: .generated/errmodel.compact.%.hfst
+	$(AM_V_GEN)$(HFST_FST2FST) $(HFST_FLAGS) -f dhfst --dhfst-type errmodel \
+		-i $< -o $@
+
+.generated/acceptor.%.dhfst: .generated/acceptor.%.hfst
+	$(AM_V_GEN)$(HFST_FST2FST) $(HFST_FLAGS) -f dhfst --dhfst-type acceptor \
+		-i $< -o $@
+
+$(GTLANG2).bhfst: .generated/acceptor.default.dhfst \
+		.generated/errmodel.default.dhfst \
+		index.xml \
+		$(GT_SPELLER_CONFIG_DEP)
+	$(AM_V_GEN)$(HFST_BHFST) \
+		-a .generated/acceptor.default.dhfst \
+		-e .generated/errmodel.default.dhfst \
+		-X index.xml \
+		$(if $(GT_SPELLER_CONFIG_DEP),-c $(GT_SPELLER_CONFIG)) \
+		-o $@
+
+CLEANFILES+=$(GTLANG2).bhfst
+
 # testing analyser spellers...
 %-analyser.zhfst: index.xml \
 					 $(GT_ERRMODELS) \
-					 $(GT_SPELLER_ANALYSER)
+					 $(GT_SPELLER_ANALYSER) \
+					 $(GT_SPELLER_CONFIG_DEP)
 	$(AM_V_at)rm -f $@
 	$(AM_V_at)$(MKDIR_P) build/$@
 	$(AM_V_at)rm -f build/$@/*
 	$(AM_V_at)sed 's/acceptor.default/analyser.default/g' < index.xml > build/$@/index.xml
 	$(AM_V_at)cp $(GT_SPELLER_ANALYSER) build/$@/
 	$(AM_V_at)cp $(GT_ERRMODELS) build/$@/$(GT_ERRMODELS)
+	$(AM_V_at)$(ZHFST_ADD_SPELLER_CONFIG)
 	$(AM_V_ZIP)cd build/$@/ && $(ZIP) $(ZIPFLAGS) ../../$@ *
 	$(AM_V_at)$(MKDIR_P) 3
 	$(AM_V_at)cp -f $@ 3/

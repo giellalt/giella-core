@@ -19,13 +19,13 @@ SUBDIRS = . scripts
 
 EXTRA_DIST = $(PACKAGE).pc.in
 
-.PHONY: FORCE
+.PHONY: docs FORCE
 
-all-local: $(srcdir)/docs/badgedata/version.json
+docs: $(srcdir)/docs/badgedata/pkg-version.json
 
-$(srcdir)/docs/badgedata/version.json: FORCE
+$(srcdir)/docs/badgedata/pkg-version.json: FORCE
 	@mkdir -p $(srcdir)/docs/badgedata
-	$(AM_V_GEN)$(abs_top_srcdir)/scripts/make-version-json.sh $(abs_top_srcdir) FST --label "Version" > $@
+	$(AM_V_GEN)$(abs_top_srcdir)/scripts/make-version-json.sh $(abs_top_srcdir) PKG --label "Version" > $@
 
 pkgconfigdir = $(prefix)/share/pkgconfig
 pkgconfig_DATA = $(PACKAGE).pc
@@ -108,6 +108,7 @@ nobase_dist_pkgdata_SCRIPTS = \
    scripts/clean_weight_corpus.sh \
    scripts/convert-divvunsuggest-to-almostplain.awk \
    scripts/count-all-lemmas.sh \
+   scripts/count-gramcheck-rules.sh \
    scripts/data/cohort_to_table_footer.html \
    scripts/data/cohort_to_table_header.html \
    scripts/doccomments2ghpages.awk \
@@ -139,6 +140,7 @@ nobase_dist_pkgdata_SCRIPTS = \
    scripts/iso-639-3.txt \
    scripts/lookup2cg \
    scripts/make-hfstspeller-version-easter-egg.sh \
+   scripts/make-gramcheck-rules-json.sh \
    scripts/make-lemmacount.json.sh \
    scripts/make-maturity.json.sh \
    scripts/merge-templates.sh \
@@ -175,9 +177,4 @@ nobase_dist_pkgdata_SCRIPTS = \
 
 distclean-local:
 	-rm -f $(pkgconfig_DATA)
-
-# replace giella_core path where uninstalled uses absbuilddir pwd
-install-data-hook:
-	sed -i -e "s:^giella_core=.*:giella_core=$(DESTDIR)$(pkgdatadir):" \
-		"$(DESTDIR)$(pkgdatadir)/scripts/make-hfstspeller-version-easter-egg.sh"
 

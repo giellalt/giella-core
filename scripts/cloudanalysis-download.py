@@ -62,7 +62,7 @@ OPEN_URL = "https://giellacorpusanalysis.blob.core.windows.net/open"
 ACCESS_URL = "https://ca-access.delightfulocean-49266768.norwayeast.azurecontainerapps.io"
 # the GitHub App "GiellaLT corpus download" (public, not a secret): logging
 # in through it gives a token that can only see which repos you can read
-GITHUB_CLIENT_ID = ""
+GITHUB_CLIENT_ID = "Iv23lir6nVxQioBLNaeG"
 GITHUB = "https://github.com"
 TOKEN_ENV = "CLOUDANALYSIS_GITHUB_TOKEN"
 TOKEN_FILE = (Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")

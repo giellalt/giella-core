@@ -39,6 +39,8 @@ instead (e.g. a fine-grained token with "Metadata: read" on it).
 # analysed locally, or removed from the corpus since), and convert only the
 # new .jsonl files to .xml (corpus-analysed-jsonl-to-xml.py -f on just those).
 
+from __future__ import annotations
+
 import argparse
 import json
 import os

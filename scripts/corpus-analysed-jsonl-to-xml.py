@@ -36,6 +36,8 @@ Arguments are analysed/ directories, directories below them, or single
 Existing .xml files are left alone unless -f/--force is given.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os

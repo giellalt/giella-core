@@ -189,7 +189,7 @@ class GitHubLogin:
             raise Error(f"GitHub doesn't accept the token in ${TOKEN_ENV} (expired or revoked?)")
         if not GITHUB_CLIENT_ID:
             raise Error("downloading closed corpora isn't set up yet: GITHUB_CLIENT_ID is empty "
-                        "in this script (see cloudanalysis' design_docs/setup-github-app.html)")
+                        "in this script (see https://github.com/giellalt/cloudanalysis#closed-corpora-admin-setup)")
         if not sys.stdin.isatty():
             say("note: logging in needs you to open a web page; "
                 f"in scripts, set ${TOKEN_ENV} instead")
@@ -225,7 +225,7 @@ waiting for you … (Ctrl-C to cancel)""")
                 raise Error("the login was cancelled on GitHub")
             if error == "device_flow_disabled":
                 raise Error("logging in from a terminal (device flow) isn't enabled for the GitHub App yet; "
-                            "see cloudanalysis' design_docs/setup-github-app.html")
+                            "see https://github.com/giellalt/cloudanalysis#closed-corpora-admin-setup")
             if error != "expired_token":
                 raise Error(f"logging in failed: {t.get('error_description') or error or t}")
             break

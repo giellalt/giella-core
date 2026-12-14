@@ -197,13 +197,16 @@ assets/errors.json: errors.json | assets-dir
 assets/errors-%.ftl: errors-%.ftl | assets-dir
 	$(AM_V_CP)cp -f $< $@
 
-# Copy pipeline.ts to build directory for out-of-source builds
-$(GIELLA_GC_PIPELINE): $(srcdir)/$(GIELLA_GC_PIPELINE)
-	$(AM_V_CP)cp -f $< $@
-
+# Out of source, pipeline.ts is copied to the build directory, and the copy
+# is what gets bundled. This is done by the bundle recipe rather than by a
+# rule for pipeline.ts: in a source-tree build that rule would make the file
+# depend on itself, and out of source VPATH finds the file in srcdir and
+# never runs it -- the same as for the config below.
+#
 # The pipeline imports the speller's runtime config by a path relative to
-# itself, and it is the copy above that gets bundled, so out of source that
-# import resolves inside the build tree and the file has to be there.
+# itself, and it is the copy of the pipeline that gets bundled, so out of
+# source that import resolves inside the build tree and the file has to be
+# there.
 #
 # Copied by the recipe rather than built as a target: VPATH search resolves
 # the build-tree path against srcdir, finds the config sitting there, and
@@ -214,10 +217,11 @@ $(GIELLA_GC_PIPELINE): $(srcdir)/$(GIELLA_GC_PIPELINE)
 GIELLA_GC_SPELLER_CONFIG_SRC=$(wildcard $(top_srcdir)/tools/spellcheckers/config.json)
 
 # Build the .drb bundle
-$(GIELLA_GC_DRBDISTRO): $(GIELLA_GC_PIPELINE) \
+$(GIELLA_GC_DRBDISTRO): $(srcdir)/$(GIELLA_GC_PIPELINE) \
 						$(GIELLA_GC_SPELLER_CONFIG_SRC) \
 						$(GIELLA_GC_ASSETS)
-	$(AM_V_at)test -f $(GIELLA_GC_PIPELINE) || cp -f $(srcdir)/$(GIELLA_GC_PIPELINE) $(GIELLA_GC_PIPELINE)
+	$(AM_V_at)test "$(abs_srcdir)" = "$(abs_builddir)" || \
+	  cp -f $(srcdir)/$(GIELLA_GC_PIPELINE) $(GIELLA_GC_PIPELINE)
 	$(AM_V_at)test -z "$(GIELLA_GC_SPELLER_CONFIG_SRC)" || { \
 	  $(MKDIR_P) $(top_builddir)/tools/spellcheckers && \
 	  test "$(GIELLA_GC_SPELLER_CONFIG_SRC)" == "$(top_builddir)/tools/spellcheckers/config.json" ||\

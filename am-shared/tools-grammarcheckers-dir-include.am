@@ -242,11 +242,33 @@ $(GIELLA_GC_DRBDISTRO): $(GIELLA_GC_PIPELINE) \
 endif # HAVE_DIVVUN_RUNTIME
 
 # Additional developer tools:
+#
+# Modes files for both grammar checker engines go to modes/, so that users
+# can move from libdivvun (divvun-checker) to divvun-runtime at their own pace.
+
+# libdivvun: the modes files divvun-gen-sh writes from pipespec.xml.
 dev: modes/$(GTLANG)gram.mode schemas.xml
 
 modes/%.mode: pipespec.xml
 	$(AM_V_at)$(MKDIR_P) modes
 	$(AM_V_GEN)divvun-gen-sh -d modes $<
+
+if HAVE_DIVVUN_RUNTIME
+# divvun-runtime: one modes file per step of each pipeline in pipeline.ts,
+# each running divvun-runtime up to that step. They run the pipeline.ts in
+# this directory with the assets the bundle is built from, so they come after
+# the bundle. The script lists the files it writes in the target, and removes
+# only files that an earlier run listed, never those of divvun-gen-sh.
+dev: modes/.divvun-runtime-modes
+
+modes/.divvun-runtime-modes: $(GIELLA_GC_DRBDISTRO) \
+			  $(GIELLA_CORE)/scripts/divvun-runtime-modes.py
+	$(AM_V_at)$(DIVVUN_RUNTIME) dump-ast $(GIELLA_GC_PIPELINE) \
+		> pipeline-definition.json
+	$(AM_V_GEN)$(PYTHON) $(GIELLA_CORE)/scripts/divvun-runtime-modes.py \
+		--runtime $(DIVVUN_RUNTIME) -d modes pipeline-definition.json
+	$(AM_V_at)rm -f pipeline-definition.json
+endif # HAVE_DIVVUN_RUNTIME
 
 schemas.xml:
 	divvun-gen-xmlschemas >$@
@@ -264,6 +286,7 @@ clean-local:
 	-rm -f *.bin schemas.xml *.zcheck *.drb *.hfst *.hfstol *.zip *.zhfst
 	-rm -f mwe-dis.cg3 valency.cg3
 	-rm -f $(GIELLA_GC_ZIPFILES)
+	-rm -f pipeline-definition.json
 	-rm -rf modes assets
 
 ### Include the following

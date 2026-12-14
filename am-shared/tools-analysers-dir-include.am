@@ -155,8 +155,14 @@ assets/%.pmhfst: %.pmhfst | assets-dir
 	$(AM_V_CP)cp -f $< $@
 
 # Build the .drb bundle
-$(GIELLA_ANL_DRBDISTRO): $(GIELLA_ANL_PIPELINE) $(GIELLA_ANL_ASSETS)
-	$(AM_V_at)test -f $(GIELLA_ANL_PIPELINE) || cp -f $(srcdir)/$(GIELLA_ANL_PIPELINE) $(GIELLA_ANL_PIPELINE)
+#
+# Out of source, pipeline.ts is copied to the build directory, and the copy
+# is what gets bundled. This is done by the recipe rather than by a rule for
+# pipeline.ts: in a source-tree build that rule would make the file depend on
+# itself, and out of source VPATH finds the file in srcdir and never runs it.
+$(GIELLA_ANL_DRBDISTRO): $(srcdir)/$(GIELLA_ANL_PIPELINE) $(GIELLA_ANL_ASSETS)
+	$(AM_V_at)test "$(abs_srcdir)" = "$(abs_builddir)" || \
+	  cp -f $(srcdir)/$(GIELLA_ANL_PIPELINE) $(GIELLA_ANL_PIPELINE)
 	$(AM_V_GEN)cd $(builddir) && $(DIVVUN_RUNTIME) bundle
 
 endif # HAVE_DIVVUN_RUNTIME

@@ -87,9 +87,13 @@ def mode_script(runtime, pipeline, step):
     # The output goes through cat so that divvun-runtime does not colour it
     # when the modes file is run in a terminal. The pipeline was type-checked
     # when the bundle was built, so the modes files skip `deno check`.
+    # divvun-runtime logs at level info unless RUST_LOG says otherwise; the
+    # modes files make that warn, so that only warnings and errors are
+    # logged, unless RUST_LOG is set by whoever runs them.
     return (
         "#!/bin/sh\n"
-        f"{shlex.quote(runtime)} run --skip-check"
+        'RUST_LOG="${RUST_LOG:-warn}"'
+        f" {shlex.quote(runtime)} run --skip-check"
         ' --path "$(dirname "$0")/.."'
         f" --pipeline {shlex.quote(pipeline)}"
         f" --break-after {shlex.quote(step)}"

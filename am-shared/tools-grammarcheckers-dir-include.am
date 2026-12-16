@@ -250,12 +250,6 @@ endif # HAVE_DIVVUN_RUNTIME
 # Modes files for both grammar checker engines go to modes/, so that users
 # can move from libdivvun (divvun-checker) to divvun-runtime at their own pace.
 
-# libdivvun: the modes files divvun-gen-sh writes from pipespec.xml.
-dev: modes/$(GTLANG)gram.mode schemas.xml
-
-modes/%.mode: pipespec.xml
-	$(AM_V_at)$(MKDIR_P) modes
-	$(AM_V_GEN)divvun-gen-sh -d modes $<
 
 if HAVE_DIVVUN_RUNTIME
 # divvun-runtime: one modes file per step of each pipeline in pipeline.ts,
@@ -272,6 +266,15 @@ modes/.divvun-runtime-modes: $(GIELLA_GC_DRBDISTRO) \
 	$(AM_V_GEN)$(PYTHON) $(GIELLA_CORE)/scripts/divvun-runtime-modes.py \
 		--runtime $(DIVVUN_RUNTIME) -d modes pipeline-definition.json
 	$(AM_V_at)rm -f pipeline-definition.json
+else
+
+# libdivvun: the modes files divvun-gen-sh writes from pipespec.xml.
+dev: modes/$(GTLANG)gram.mode schemas.xml
+
+modes/%.mode: pipespec.xml
+	$(AM_V_at)$(MKDIR_P) modes
+	$(AM_V_GEN)divvun-gen-sh -d modes $<
+
 endif # HAVE_DIVVUN_RUNTIME
 
 schemas.xml:

@@ -279,16 +279,21 @@ class ClosedCorpus:
     def __init__(self, repo: str):
         self.repo = repo
         self.github = GitHubLogin()
+        self.told_contacting = False
         self.told_login = False
 
     def url(self, path: str) -> str:
         token = self.github.token()
+        if not self.told_contacting:
+            # the first request may have to wait for the service to start
+            say("Contacting download manager (this may take a few seconds)...")
+            self.told_contacting = True
         status, r = self.ask(path, token)
         if status == 401 and not self.github.from_env:
             status, r = self.ask(path, self.github.login())  # revoked, or the App was reinstalled
         if status == 200:
             if not self.told_login and r.get("login"):
-                say(f"(as {r['login']} on GitHub)")
+                say(f"Checking access...Ok (user {r['login']} on GitHub can see {self.repo})")
                 self.told_login = True
             return r["url"]
         if status == 403:

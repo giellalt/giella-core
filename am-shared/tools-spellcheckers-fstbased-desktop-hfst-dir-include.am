@@ -227,6 +227,10 @@ ALL_ZHFST_FILES=$(GT_SPELLING_HFST) \
 # Suffix substitution to get *-desktop.zhfst for all desktop zhfst files:
 ALL_DESKTOP_ZHFST_FILES=$(ALL_ZHFST_FILES:.zhfst=-desktop.zhfst)
 
+# The same spellers for the proofing bundles, two files each:
+ALL_DHFST_SPELLER_FILES=$(ALL_ZHFST_FILES:.zhfst=.acceptor.dhfst) \
+				 $(ALL_ZHFST_FILES:.zhfst=.errmodel.dhfst)
+
 voikkosharedir=$(datadir)/voikko/3/
 #! @param GT_VOIKKO optional, set to spell checker automata names if
 #!					installable
@@ -239,7 +243,8 @@ endif # WANT_SPELLERS
 noinst_DATA+=$(GT_ERRMODELS) \
 			$(INST_FILES)
 
-CLEANFILES+=$(ALL_ZHFST_FILES) $(ALL_DESKTOP_ZHFST_FILES)
+CLEANFILES+=$(ALL_ZHFST_FILES) $(ALL_DESKTOP_ZHFST_FILES) \
+			$(ALL_DHFST_SPELLER_FILES)
 
 ###################################
 ####### HFST build rules: #########
@@ -522,6 +527,34 @@ $(GT_SPELLING_HFST): index.xml \
 $(ALL_DESKTOP_ZHFST_FILES): \
 %-desktop.zhfst: %.zhfst
 	$(AM_V_GEN)ln -f $< $@
+
+####### DHFST spellers (opt-in): #######
+# `make dhfst-spellers` writes the two models of every <name>-desktop.zhfst as
+# <name>.acceptor.dhfst and <name>.errmodel.dhfst, which the proofing bundles
+# carry. Each is written, state by state, from the very file that went into
+# the zhfst, so both spellers give the same suggestions with the same weights.
+# Requires an HFST that writes DHFST, and so is not part of `make all`.
+.PHONY: dhfst-spellers
+dhfst-spellers: $(ALL_DHFST_SPELLER_FILES)
+
+# $(1) is the speller's name, $(2) its acceptor and $(3) its error model, the
+# same files as in the rule for its zhfst:
+define dhfst-speller-rules
+$(1).acceptor.dhfst: $(2)
+$(1).errmodel.dhfst: $(3)
+$(1).acceptor.dhfst $(1).errmodel.dhfst: $(1).%.dhfst:
+	$$(AM_V_at)lacks=`$$(GTCORE)/scripts/dhfst-lacks.sh $$(HFST_FST2FST)` \
+	    || { echo "*** ERROR: $$@ needs $$$$lacks" >&2 ; exit 1 ; }
+	$$(AM_V_GEN)$$(HFST_FST2FST) $$(HFST_FLAGS) -f dhfst --dhfst-type $$* \
+		-i $$< -o $$@
+endef
+$(eval $(call dhfst-speller-rules,$(GTLANG2),$(GT_SPELLER_ACCEPTOR),$(GT_ERRMODELS)))
+$(foreach variant,\
+    $(patsubst $(GTLANG2)-x-%.zhfst,%,$(ALT_ORTH_ZHFST_FILES) $(DIALECT_ZHFST_FILES)),\
+    $(eval $(call dhfst-speller-rules,$(GTLANG2)-x-$(variant),.generated/acceptor.$(variant).hfst,.generated/errmodel.$(variant).hfst)))
+$(foreach variant,\
+    $(patsubst $(GTLANG2)-%.zhfst,%,$(ALT_WS_ZHFST_FILES) $(AREA_ZHFST_FILES)),\
+    $(eval $(call dhfst-speller-rules,$(GTLANG2)-$(variant),.generated/acceptor.$(variant).hfst,.generated/errmodel.$(variant).hfst)))
 
 ####### *.bhfst file (opt-in): #######
 # Compact divvunspell speller: the acceptor and the error model as DHFST.

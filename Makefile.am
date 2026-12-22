@@ -111,6 +111,7 @@ nobase_dist_pkgdata_SCRIPTS = \
    scripts/count-gramcheck-rules.sh \
    scripts/data/cohort_to_table_footer.html \
    scripts/data/cohort_to_table_header.html \
+   scripts/dhfst-lacks.sh \
    scripts/doccomments2ghpages.awk \
    scripts/doccomments2ghpages-vislcg.awk \
    scripts/jspwiki-parser.py \

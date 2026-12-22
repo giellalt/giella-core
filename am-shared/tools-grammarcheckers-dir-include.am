@@ -185,9 +185,9 @@ disambiguator.cg3: $(top_srcdir)/src/cg3/disambiguator.cg3
 $(GIELLA_GC_GENERATOR): $(top_builddir)/src/fst/$(GIELLA_GC_GENERATOR)
 	$(AM_V_CP)cp -f $< $@
 
-# Validate and copy the error messages:
+# Copy the error messages of the .zcheck. The .drb has errors.json and
+# errors-*.ftl instead:
 $(GIELLA_GC_ERRORS): $(srcdir)/errors.source.xml
-	$(AM_V_GEN)divvun-validate-suggest $<
 	$(AM_V_GEN)awk "{print} NR==1{print \"<!-- NB! This file is generated from $<. DO NOT EDIT! -->\"}" \
 		$< > $@
 
@@ -345,8 +345,13 @@ schemas.xml:
 
 # minimal check that it works at all, as long as the grammar checker is enabled:
 if WANT_GRAMCHECK
+if HAVE_DIVVUN_RUNTIME
+check-local:
+	$(if $(GIELLA_GC_DRB_SKIPPED),:,echo | $(DIVVUN_RUNTIME) run --path $(GIELLA_GC_DRBDISTRO))
+else
 check-local:
 	echo | $(DIVVUN_CHECKER) -a $(GIELLA_GC_ZDISTRO)
+endif # HAVE_DIVVUN_RUNTIME
 endif # WANT_GRAMCHECK
 
 ### Clean target:

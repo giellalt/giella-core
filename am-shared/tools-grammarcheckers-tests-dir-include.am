@@ -11,8 +11,17 @@
 
 if WANT_GRAMCHECK
 
+# A gtgramtool that has --no-runtime tests the bundle.drb beside the .zcheck,
+# with divvun-runtime. The variant that a test file names is a pipeline of the
+# .zcheck, which the .drb need not have, so name one that it does have: the
+# pipeline of all the rules, <lang>Gram in pipeline.ts, as the .zcheck's
+# <lang>gram is, or else the default one, of the rules that are released.
+GIELLA_GC_TEST_VARIANT=$(if $(shell gtgramtool test --help | grep -e --no-runtime),\
+	--variant $(GTLANG)gram$(if $(shell grep -w 'function $(GTLANG)Gram' \
+				$(srcdir)/../pipeline.ts),,release))
+
 # Default variable for all languages
 LOG_COMPILER=gtgramtool
-AM_LOG_FLAGS=test --hide-passes --spec ../$(GTLANG2).zcheck yaml
+AM_LOG_FLAGS=test --hide-passes $(GIELLA_GC_TEST_VARIANT) --spec ../$(GTLANG2).zcheck yaml
 
 endif # WANT_GRAMCHECK

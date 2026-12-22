@@ -54,6 +54,22 @@ EXTRA_DIST=$(GC_SRC_FILES) \
 		   $(GIELLA_GC_PIPESPEC) \
 		   $(GIELLA_GC_PIPELINE)
 
+# The speller models that the .drb carries are the ones its pipelines name.
+# Besides the analysing acceptor.default.hfst they are errmodel.default.dhfst
+# and the speller's own acceptor.default.dhfst, or the errmodel.default.hfst
+# that the .zcheck uses, in languages whose pipeline.ts is from before DHFST.
+# A dev pipeline names files in this directory, "@./...": those do not count.
+GIELLA_GC_DRB_MODELS=$(shell grep -oE "[\"'](acceptor|errmodel)[.]default[.]d?hfst" \
+				   $(srcdir)/$(GIELLA_GC_PIPELINE) 2>/dev/null | tr -d "\"'" | sort -u)
+GIELLA_GC_DHFST_MODELS=$(filter %.dhfst,$(GIELLA_GC_DRB_MODELS))
+
+# What a .drb with DHFST models needs and this machine lacks. Without it
+# `make` builds and installs everything but the .drb, and says so. A CI build
+# is there for the .drb, so it fails instead.
+GIELLA_GC_DRB_LACKS=$(if $(GIELLA_GC_DHFST_MODELS),$(shell \
+	$(GTCORE)/scripts/dhfst-lacks.sh $(HFST_FST2FST) $(DIVVUN_RUNTIME)))
+GIELLA_GC_DRB_SKIPPED=$(if $(filter-out false 0,$(CI)),,$(GIELLA_GC_DRB_LACKS))
+
 # Asset files for .drb build (all files except pipespec.xml):
 GIELLA_GC_ASSETS = $(addprefix assets/,\
 				   $(GIELLA_GC_TOKENISER)      \
@@ -61,8 +77,7 @@ GIELLA_GC_ASSETS = $(addprefix assets/,\
 				   $(GIELLA_GC_MWEDIS)         \
 				   $(GIELLA_GC_DISAMBIGUATOR)  \
 				   $(GIELLA_GC_GRAMCHECKER)    \
-				   $(GIELLA_GC_ANAL_SPELLER)   \
-				   $(GIELLA_GC_SPELLER_ERRMOD) \
+				   $(GIELLA_GC_DRB_MODELS)     \
 				   $(GIELLA_GC_SPELLER_CG)     \
 				   $(GIELLA_GC_GENERATOR)      \
 				   $(GIELLA_GC_WHSPACE_ANAL)   \
@@ -100,7 +115,12 @@ endif # CAN_VISLCG
 # install .drb file to tell distributors that this is a usable end target
 if HAVE_DIVVUN_RUNTIME
 divvunsharedir=$(datadir)/giella/$(GLANG)/
-divvunshare_DATA=$(GIELLA_GC_DRBDISTRO)
+divvunshare_DATA=$(if $(GIELLA_GC_DRB_SKIPPED),,$(GIELLA_GC_DRBDISTRO))
+
+all-local: gc-drb-skipped
+gc-drb-skipped:
+	@lacks='$(GIELLA_GC_DRB_SKIPPED)' ; test -z "$$lacks" || \
+	  echo "NB: $(GIELLA_GC_DRBDISTRO) is not built, as it needs $$lacks"
 endif
 
 endif # WANT_GRAMCHECK
@@ -108,6 +128,9 @@ endif # WANT_GRAMCHECK
 ####### Build rules - locally and via include: ########
 
 ZIPFLAGS=-j
+
+# Automake refuses a .PHONY inside the conditionals that these two rules are in:
+.PHONY: gc-drb-skipped speller-dhfst
 
 # Copy tokeniser:
 $(GIELLA_GC_TOKENISER): $(top_builddir)/tools/tokenisers/$(GIELLA_GC_TOKENISER)
@@ -179,6 +202,23 @@ if HAVE_DIVVUN_RUNTIME
 assets-dir:
 	$(AM_V_at)$(MKDIR_P) assets
 
+# The main speller's DHFST models, which only its own directory can make, as
+# they are not part of `make all` there. One make for both: two at once would
+# get in each other's way.
+speller-dhfst:
+	$(AM_V_at)cd ../spellcheckers && $(MAKE) $(AM_MAKEFLAGS) \
+		$(GTLANG2).acceptor.dhfst $(GTLANG2).errmodel.dhfst
+
+../spellcheckers/$(GTLANG2).acceptor.dhfst \
+../spellcheckers/$(GTLANG2).errmodel.dhfst: speller-dhfst ;
+
+acceptor.default.dhfst errmodel.default.dhfst: \
+%.default.dhfst: ../spellcheckers/$(GTLANG2).%.dhfst
+	$(AM_V_CP)cp -f $< $@
+
+assets/%.dhfst: %.dhfst | assets-dir
+	$(AM_V_CP)cp -f $< $@
+
 assets/%.hfst: %.hfst | assets-dir
 	$(AM_V_CP)cp -f $< $@
 
@@ -216,10 +256,30 @@ assets/errors-%.ftl: errors-%.ftl | assets-dir
 # Empty for a language that has no config.json, hence the test.
 GIELLA_GC_SPELLER_CONFIG_SRC=$(wildcard $(top_srcdir)/tools/spellcheckers/config.json)
 
+# What the bundle says about itself: the name and version that manifest.toml
+# gives the grammar checker, and the extra locales there that the main speller
+# serves. Every divvun-runtime that reads DHFST models takes these options, but
+# a language whose pipeline is older may be built with one that does not.
+GIELLA_GC_DRB_LOCALES=$(shell sed -n 's/^extra_locales *= *{\(.*\)}.*/\1/p' \
+	$(top_srcdir)/manifest.toml.in 2>/dev/null | tr ',' '\n' \
+	| sed -n 's/^ *\([^ =]*\) *= *"$(GTLANG2)" *$$/\1/p' | paste -s -d , -)
+GIELLA_GC_DRB_ABOUT=$(if $(GIELLA_GC_DHFST_MODELS),--type grammar \
+	--name "$(GLANGUAGE)" --vers "$(GRAMCHECKVERSION)" \
+	$(if $(GIELLA_GC_DRB_LOCALES),--locales "$(GIELLA_GC_DRB_LOCALES)"))
+
+# The bundle takes in all of assets/, so the speller model that an earlier
+# pipeline.ts used must not be left there.
+GIELLA_GC_STALE_ASSETS=$(wildcard $(filter-out $(GIELLA_GC_ASSETS),\
+	assets/errmodel.default.hfst assets/errmodel.default.dhfst \
+	assets/acceptor.default.dhfst))
+
 # Build the .drb bundle
 $(GIELLA_GC_DRBDISTRO): $(srcdir)/$(GIELLA_GC_PIPELINE) \
 						$(GIELLA_GC_SPELLER_CONFIG_SRC) \
 						$(GIELLA_GC_ASSETS)
+	$(AM_V_at)lacks='$(GIELLA_GC_DRB_LACKS)' ; test -z "$$lacks" || \
+	  { echo "*** ERROR: $@ needs $$lacks" >&2 ; exit 1 ; }
+	$(if $(GIELLA_GC_STALE_ASSETS),$(AM_V_at)rm -f $(GIELLA_GC_STALE_ASSETS))
 	$(AM_V_at)test "$(abs_srcdir)" = "$(abs_builddir)" || \
 	  cp -f $(srcdir)/$(GIELLA_GC_PIPELINE) $(GIELLA_GC_PIPELINE)
 	$(AM_V_at)test -z "$(GIELLA_GC_SPELLER_CONFIG_SRC)" || { \
@@ -240,7 +300,8 @@ $(GIELLA_GC_DRBDISTRO): $(srcdir)/$(GIELLA_GC_PIPELINE) \
 	  cp -f $(GIELLA_GC_SPELLER_CONFIG_SRC) \
 	        $(builddir)/.drb-tmp/spellcheckers/config.json ; }
 	$(AM_V_at)$(MKDIR_P) $(builddir)/.drb-tmp
-	$(AM_V_GEN)cd $(builddir) && TMPDIR=$(abs_builddir)/.drb-tmp $(DIVVUN_RUNTIME) bundle
+	$(AM_V_GEN)cd $(builddir) && TMPDIR=$(abs_builddir)/.drb-tmp $(DIVVUN_RUNTIME) bundle \
+		$(GIELLA_GC_DRB_ABOUT)
 	$(AM_V_at)rm -rf $(builddir)/.drb-tmp
 
 endif # HAVE_DIVVUN_RUNTIME
@@ -290,7 +351,7 @@ endif # WANT_GRAMCHECK
 
 ### Clean target:
 clean-local:
-	-rm -f *.bin schemas.xml *.zcheck *.drb *.hfst *.hfstol *.zip *.zhfst
+	-rm -f *.bin schemas.xml *.zcheck *.drb *.hfst *.dhfst *.hfstol *.zip *.zhfst
 	-rm -f mwe-dis.cg3 valency.cg3
 	-rm -f $(GIELLA_GC_ZIPFILES)
 	-rm -f pipeline-definition.json

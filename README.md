@@ -15,3 +15,8 @@ Some further documentation can be found on
     * on Debian / ubuntu `apt install icu-devtools`
     * on Mac OS X homebrew `brew install icu4c`
 * HFST
+    * `make dhfst-spellers` and the grammar checkers' `bundle.drb` need one that
+      writes DHFST, which is [the Rust HFST](https://github.com/divvun/hfst-rs),
+      and `bundle.drb` also a
+      [divvun-runtime](https://github.com/divvun/divvun-runtime) that reads it.
+      Without them `make` says so and builds everything else

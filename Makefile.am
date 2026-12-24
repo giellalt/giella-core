@@ -105,6 +105,7 @@ nobase_dist_pkgdata_SCRIPTS = \
    fst-filters/replace-hyphenation-chars.regex \
    fst-filters/split-CmpNP-tags.regex \
    fst-filters/tag-lowercase_error-strings.regex \
+   scripts/bundle-tokeniser.sh \
    scripts/clean_weight_corpus.sh \
    scripts/convert-divvunsuggest-to-almostplain.awk \
    scripts/count-all-lemmas.sh \

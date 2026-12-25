@@ -236,7 +236,7 @@ assets/%.bin: %.bin | assets-dir
 	$(AM_V_CP)cp -f $< $@
 
 assets/%.pmhfst: %.pmhfst | assets-dir
-	$(AM_V_CP)cp -f $< $@
+	$(AM_V_FST2FST)$(GTCORE)/scripts/bundle-tokeniser.sh $(HFST_FST2FST) $(DIVVUN_RUNTIME) $< $@
 
 # Build the .drb bundle
 $(GIELLA_TTS_DRBDISTRO): $(GIELLA_TTS_PIPELINE) \

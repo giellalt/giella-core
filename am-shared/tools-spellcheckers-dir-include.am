@@ -99,6 +99,16 @@ noinst_DATA=$(GT_COMMON_SPELLER_HFST)
 		 save stack $@\n\
 		 quit\n" | $(HFST_XFST) -p $(MORE_VERBOSITY) $(HFST_FORMAT)
 
+# Compatibility target for languages whose Makefile.mod-spellcheckers.am still
+# writes `generator-speller-gt-norm.%: generator-speller-gt-norm.tmp.%` without
+# the `.generated/` prefix (e.g. lang-lut's join-composed-chars filter). Making
+# the unprefixed .tmp.hfst an explicit target lets those pattern rules match in
+# GNU Make's first (non-chaining) implicit-rule pass and beat the fallback
+# `%.hfst: .generated/%.tmp.hfst` rule by shorter stem. Languages with no such
+# override (or that already depend on `.generated/...`) never build this target.
+generator-$(GT_COMMON_SPELLER_NAME).tmp.hfst: .generated/generator-$(GT_COMMON_SPELLER_NAME).tmp.hfst
+	$(AM_V_CP)cp -f $< $@
+
 # Copy the tmp transducer to the final one. This allows local overrides.
 .generated/%.hfst: .generated/%.tmp.hfst
 	$(AM_V_CP)cp -f $< $@

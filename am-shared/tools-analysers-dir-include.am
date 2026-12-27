@@ -143,10 +143,10 @@ assets-dir:
 	$(AM_V_at)$(MKDIR_P) assets
 
 assets/%.hfst: %.hfst | assets-dir
-	$(AM_V_CP)cp -f $< $@
+	$(AM_V_FST2FST)$(GTCORE)/scripts/bundle-lookup.sh $(HFST_FST2FST) $(DIVVUN_RUNTIME) $< $@
 
 assets/%.hfstol: %.hfstol | assets-dir
-	$(AM_V_CP)cp -f $< $@
+	$(AM_V_FST2FST)$(GTCORE)/scripts/bundle-lookup.sh $(HFST_FST2FST) $(DIVVUN_RUNTIME) $< $@
 
 assets/%.bin: %.bin | assets-dir
 	$(AM_V_CP)cp -f $< $@
